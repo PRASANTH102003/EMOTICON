@@ -511,6 +511,273 @@
 //  Mode B: Custom weight uses fixed per-kg base price
 // ===============================================
 
+// import { useState, useEffect } from "react";
+// import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+// import { Button } from "@/components/ui/button";
+// import { Label } from "@/components/ui/label";
+// import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+// import { Input } from "@/components/ui/input";
+// import { Checkbox } from "@/components/ui/checkbox";
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// import { toast } from "sonner";
+// import { ReviewsList } from "@/components/reviews/ReviewsList";
+// import { ReviewForm } from "@/components/reviews/ReviewForm";
+
+// interface Product {
+//   id: string;
+//   name: string;
+//   description: string | null;
+//   base_price: number;
+//   image_url: string | null;
+//   image_url_resolved?: string | null;
+//   is_available: boolean;
+//   variations: any;
+//   category_id: string;
+//   is_sold_by_weight: boolean;
+//   pricing_type?: "unit" | "per_kg" | "fixed_weight";
+//   price_display_unit?: string;
+//   egg_type?: "egg" | "eggless" | "both";
+// }
+
+// interface ProductCustomizationDialogProps {
+//   product: Product | null;
+//   open: boolean;
+//   onClose: () => void;
+//   onAddToCart: (product: Product, variation?: string, price?: number, weightInKg?: number) => void;
+//   eggFilter?: string;
+// }
+
+// /* ------------------------------------------------------
+//    VARIATION HANDLER (Supports Pizza, Cake, Egg/Eggless)
+// ------------------------------------------------------ */
+// const getVariationsArray = (product?: Product | null) => {
+//   if (!product?.variations) return [];
+//   const v = product.variations;
+
+//   // 🟢 Flat variations (pizza, burger)
+//   if (Array.isArray(v)) {
+//     return v.map((item: any, idx: number) => ({
+//       _id: String(idx),
+//       name: item.name,
+//       price: Number(item.price),
+//     }));
+//   }
+
+//   // 🟢 Egg / Eggless grouped with per_kg
+//   if (typeof v === "object") {
+//     return Object.entries(v).map(([groupName, groupData]: any, idx) => ({
+//       _id: String(idx),
+//       name: groupName,
+//       per_kg: Number(groupData.per_kg),
+//       variations: Array.isArray(groupData.options)
+//         ? groupData.options.map((opt: any, i: number) => ({
+//             _id: `${idx}-${i}`,
+//             weight: opt.weight,
+//             price: Number(opt.price),
+//           }))
+//         : [],
+//     }));
+//   }
+
+//   return [];
+// };
+
+
+
+
+// /* 🔁 Convert "650g" → 0.65 kg */
+// const parseWeightToKg = (w?: string) => {
+//   if (!w) return null;
+//   const num = parseFloat(w.replace(/[^\d.]/g, ""));
+//   return w.toLowerCase().includes("g") ? num / 1000 : num;
+// };
+
+// export const ProductCustomizationDialog = ({
+//   product,
+//   open,
+//   onClose,
+//   onAddToCart,
+//   eggFilter,
+// }: ProductCustomizationDialogProps) => {
+
+//   if (!product) return null; // avoid crash when opening
+
+//   const [selectedGroup, setSelectedGroup] = useState<string>("");
+//   const [selectedOption, setSelectedOption] = useState<string>("");
+//   const [useCustomWeight, setUseCustomWeight] = useState(false);
+//   const [customWeight, setCustomWeight] = useState("1");
+
+//   const variationsArray = getVariationsArray(product);
+
+//   const isFlatVariations =
+//   variationsArray.length > 0 && !variationsArray[0].variations;
+
+//   const eggType = product.egg_type || "both";
+//   const showEggChoice = eggType === "both";
+
+//   // Auto-select default group if available
+//   useEffect(() => {
+//     if (open) {
+//       if (eggType !== "both") setSelectedGroup(eggType);
+//       else if (eggFilter) setSelectedGroup(eggFilter);
+//       else if (variationsArray.length) setSelectedGroup(variationsArray[0].name);
+
+//       setSelectedOption("");
+//       setUseCustomWeight(false);
+//       setCustomWeight("1");
+//     }
+//   }, [open]);
+
+//   const groupData = variationsArray.find(v => v.name === selectedGroup);
+//   const optionData = groupData?.variations?.find((v: any) => v.weight === selectedOption)
+//     || variationsArray.find(v => v.name === selectedOption);
+
+//   /* ---------------- PRICE LOGIC ---------------- */
+//   let finalPrice = product.base_price;
+// let finalWeight: number | undefined;
+
+// const selectedGroupData = variationsArray.find(
+//   (v) => v.name === selectedGroup
+// );
+
+// // Preset option price
+// const selectedPreset = selectedGroupData?.variations?.find(
+//   (v: any) => v.weight === selectedOption
+// );
+
+// if (selectedPreset?.price) {
+//   finalPrice = selectedPreset.price;
+//   finalWeight = parseWeightToKg(selectedPreset.weight) ?? undefined;
+// }
+
+// // ✅ Custom weight price (SEPARATE for egg & eggless)
+// if (useCustomWeight && selectedGroupData?.per_kg) {
+//   const kg = parseFloat(customWeight);
+//   if (!isNaN(kg) && kg > 0) {
+//     finalWeight = kg;
+//     finalPrice = selectedGroupData.per_kg * kg;
+//   }
+// }
+
+//   const label = useCustomWeight
+//     ? `${selectedGroup} - ${customWeight}kg`
+//     : `${selectedGroup}${selectedOption ? " - " + selectedOption : ""}`;
+
+//   const handleAdd = () => {
+//     if (showEggChoice && !selectedGroup) return toast.error("Select Egg/Eggless");
+//     onAddToCart(product, label, finalPrice, finalWeight);
+//     onClose();
+//   };
+
+//   /* ---------------- UI ---------------- */
+//   return (
+//     <Dialog open={open} onOpenChange={onClose}>
+//       <DialogContent className="max-h-[92vh] overflow-y-auto max-w-2xl">
+//         <DialogHeader><DialogTitle>{product.name}</DialogTitle></DialogHeader>
+
+//         <Tabs defaultValue="customize">
+//           <TabsList className="grid grid-cols-2 w-full">
+//             <TabsTrigger value="customize">Customize</TabsTrigger>
+//             <TabsTrigger value="reviews">Reviews</TabsTrigger>
+//           </TabsList>
+
+//           {/* CUSTOMIZE TAB */}
+//           <TabsContent value="customize" className="space-y-6 pt-4">
+
+//             {/* Egg/Eggless selector */}
+//             {showEggChoice && (
+//               <div className="space-y-3">
+//                 <Label>Select Type</Label>
+//                 <RadioGroup value={selectedGroup} onValueChange={setSelectedGroup}>
+//                   {variationsArray.map(v => (
+//                     <div key={v._id} className="flex justify-between p-3 border rounded-lg">
+//                       <RadioGroupItem value={v.name} />
+//                       <Label>{v.name}</Label>
+//                     </div>
+//                   ))}
+//                 </RadioGroup>
+//               </div>
+//             )}
+
+//             {isFlatVariations && (
+//               <div className="space-y-3">
+//                 <Label>Select Size</Label>
+//                 <RadioGroup value={selectedOption} onValueChange={setSelectedOption}>
+//                   {variationsArray.map(v => (
+//                     <div key={v._id} className="flex items-center justify-between p-3 border rounded-lg">
+//                       <div className="flex items-center gap-3">
+//                         <RadioGroupItem value={v.name} />
+//                         <Label className="text-left">{v.name}</Label>
+//                       </div>
+//                       <span className="font-bold text-primary">+₹{v.price}</span>
+//                     </div>
+//                   ))}
+//                 </RadioGroup>
+//               </div>
+//             )}
+
+
+//             {/* Weight / Variation selector */}
+//             {groupData?.variations && (
+//               <div className="space-y-3">
+//                 <Label>Select Size</Label>
+//                 <RadioGroup value={selectedOption} onValueChange={setSelectedOption}>
+//                   {groupData.variations.map((v: any) => (
+//                     <div key={v._id} className="flex items-center justify-between p-3 border rounded-lg">
+//                       <RadioGroupItem value={v.weight} />
+//                       <Label>{v.weight}</Label>
+//                       <span className="font-bold text-primary">₹{v.price}</span>
+//                     </div>
+//                   ))}
+//                 </RadioGroup>
+//               </div>
+//             )}
+
+//             {/* Custom weight input */}
+//             {product.is_sold_by_weight && (
+//               <div className="space-y-3 p-4 border rounded-lg bg-accent/5">
+//                 <div className="flex gap-2 items-center">
+//                   <Checkbox checked={useCustomWeight} onCheckedChange={c => setUseCustomWeight(c as boolean)} />
+//                   <Label>Enter Custom Weight (kg)</Label>
+//                 </div>
+
+//                 {useCustomWeight && (
+//                   <>
+//                     <Input
+//                       type="number"
+//                       min="0.5"
+//                       step="0.25"
+//                       value={customWeight}
+//                       onChange={(e) => setCustomWeight(e.target.value)}
+//                     />
+//                     <p className="text-xs text-muted-foreground">
+//                       ₹{selectedGroupData?.per_kg ?? product.base_price}/kg (auto calculation)
+//                     </p>
+//                   </>
+//                 )}
+//               </div>
+//             )}
+
+//             {/* PRICE */}
+//             <div className="flex justify-between p-4 bg-primary/10 border rounded-lg">
+//               <span>Total Price:</span>
+//               <span className="text-2xl font-bold text-primary">₹{finalPrice}</span>
+//             </div>
+
+//             <Button className="w-full" onClick={handleAdd}>Add to Cart</Button>
+//           </TabsContent>
+
+//           {/* REVIEWS TAB */}
+//           <TabsContent value="reviews">
+//             <ReviewForm productId={product.id} productName={product.name} />
+//             <ReviewsList productId={product.id} />
+//           </TabsContent>
+//         </Tabs>
+//       </DialogContent>
+//     </Dialog>
+//   );
+// };
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -523,239 +790,240 @@ import { toast } from "sonner";
 import { ReviewsList } from "@/components/reviews/ReviewsList";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
 
+/* ================= TYPES ================= */
 interface Product {
   id: string;
   name: string;
-  description: string | null;
   base_price: number;
-  image_url: string | null;
-  image_url_resolved?: string | null;
-  is_available: boolean;
   variations: any;
-  category_id: string;
-  is_sold_by_weight: boolean;
-  pricing_type?: "unit" | "per_kg" | "fixed_weight";
-  price_display_unit?: string;
   egg_type?: "egg" | "eggless" | "both";
 }
 
-interface ProductCustomizationDialogProps {
+interface Props {
   product: Product | null;
   open: boolean;
   onClose: () => void;
-  onAddToCart: (product: Product, variation?: string, price?: number, weightInKg?: number) => void;
+  onAddToCart: (
+    product: Product,
+    variation?: string,
+    price?: number,
+    weightInKg?: number
+  ) => void;
   eggFilter?: string;
 }
 
-/* ------------------------------------------------------
-   VARIATION HANDLER (Supports Pizza, Cake, Egg/Eggless)
------------------------------------------------------- */
-const getVariationsArray = (product?: Product | null) => {
-  if (!product?.variations) return [];
+/* ================= HELPERS ================= */
+const parseKg = (w?: string) => {
+  if (!w) return undefined;
+  const n = parseFloat(w);
+  return w.toLowerCase().includes("g") ? n / 1000 : n;
+};
+
+/* ================= VARIATION PARSER ================= */
+const parseVariations = (product?: Product | null) => {
+  if (!product?.variations) return { type: "none" as const };
+
   const v = product.variations;
 
-  // 🟢 Case 1: Flat array (pizza sizes etc.)
+  // 🟢 FLAT (pizza)
   if (Array.isArray(v)) {
-    return v.map((item: any, idx: number) => ({
-      ...item, // ✅ preserve everything (description, metadata, etc.)
-      _id: String(item.id ?? idx),
-      name: item.name ?? item.weight ?? `Option ${idx + 1}`,
-      price: Number(item.price_adjustment ?? item.price ?? 0),
-    }));
+    return {
+      type: "flat" as const,
+      items: v.map((i: any, idx: number) => ({
+        id: String(idx),
+        name: i.name,
+        price: Number(i.price),
+      })),
+    };
   }
 
-  // 🟢 Case 2: Grouped object (egg / eggless)
+  // 🟢 GROUPED (cake egg/eggless)
   if (typeof v === "object") {
-    return Object.entries(v).map(([groupName, items]: any, idx) => ({
-      _id: String(idx),
-      name: groupName,
-      variations: Array.isArray(items)
-        ? items.map((item: any, i: number) => ({
-            ...item, // ✅ preserve all item fields
-            _id: String(item.id ?? `${idx}-${i}`),
-            weight: item.weight ?? item.name,
-            price: Number(item.price),
-          }))
-        : [],
-    }));
+    return {
+      type: "grouped" as const,
+      groups: Object.entries(v).map(([name, data]: any) => ({
+        name,
+        perKg: Number(data.per_kg),
+        options: Array.isArray(data.options) ? data.options : [],
+      })),
+    };
   }
 
-  return [];
+  return { type: "none" as const };
 };
 
-
-/* 🔁 Convert "650g" → 0.65 kg */
-const parseWeightToKg = (w?: string) => {
-  if (!w) return null;
-  const num = parseFloat(w.replace(/[^\d.]/g, ""));
-  return w.toLowerCase().includes("g") ? num / 1000 : num;
-};
-
-export const ProductCustomizationDialog = ({
+/* ================= COMPONENT ================= */
+export  const ProductCustomizationDialog  = ({
   product,
   open,
   onClose,
   onAddToCart,
   eggFilter,
-}: ProductCustomizationDialogProps) => {
+}: Props) => {
+  if (!product) return null;
 
-  if (!product) return null; // avoid crash when opening
+  const parsed = parseVariations(product);
 
-  const [selectedGroup, setSelectedGroup] = useState<string>("");
-  const [selectedOption, setSelectedOption] = useState<string>("");
-  const [useCustomWeight, setUseCustomWeight] = useState(false);
-  const [customWeight, setCustomWeight] = useState("1");
+  const [selectedType, setSelectedType] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
+  const [useCustom, setUseCustom] = useState(false);
+  const [customKg, setCustomKg] = useState("1");
 
-  const variationsArray = getVariationsArray(product);
-
-  const isFlatVariations =
-  variationsArray.length > 0 && !variationsArray[0].variations;
-
-  const eggType = product.egg_type || "both";
-  const showEggChoice = eggType === "both";
-
-  // Auto-select default group if available
+  /* ---------- INIT ---------- */
   useEffect(() => {
-    if (open) {
-      if (eggType !== "both") setSelectedGroup(eggType);
-      else if (eggFilter) setSelectedGroup(eggFilter);
-      else if (variationsArray.length) setSelectedGroup(variationsArray[0].name);
+    if (!open) return;
 
-      setSelectedOption("");
-      setUseCustomWeight(false);
-      setCustomWeight("1");
+    if (parsed.type === "grouped") {
+      if (product.egg_type !== "both") setSelectedType(product.egg_type!);
+      else if (eggFilter) setSelectedType(eggFilter);
+      else setSelectedType(parsed.groups[0]?.name ?? "");
     }
+
+    if (parsed.type === "flat") {
+      setSelectedSize(parsed.items[0]?.name ?? "");
+    }
+
+    setUseCustom(false);
+    setCustomKg("1");
   }, [open]);
 
-  const groupData = variationsArray.find(v => v.name === selectedGroup);
-  const optionData = groupData?.variations?.find((v: any) => v.weight === selectedOption)
-    || variationsArray.find(v => v.name === selectedOption);
+  /* ---------- PRICE ---------- */
+  let price = product.base_price;
+  let weightKg: number | undefined;
 
-  /* ---------------- PRICE LOGIC ---------------- */
-  let finalPrice = product.base_price;
-  let finalWeight: number | undefined;
+  // FLAT
+  if (parsed.type === "flat") {
+    const opt = parsed.items.find(i => i.name === selectedSize);
+    if (opt) price = opt.price;
+  }
 
-  if (optionData?.price) finalPrice = optionData.price;
+  // GROUPED
+  if (parsed.type === "grouped") {
+    const grp = parsed.groups.find(g => g.name === selectedType);
+    const preset = grp?.options.find((o: any) => o.weight === selectedSize);
 
+    if (preset) {
+      price = preset.price;
+      weightKg = parseKg(preset.weight);
+    }
 
-
-  if (useCustomWeight) {
-    const kg = parseFloat(customWeight);
-    if (!isNaN(kg) && kg > 0) {
-      finalPrice = product.base_price * kg;
-      finalWeight = kg;
+    if (useCustom && grp?.perKg) {
+      const kg = parseFloat(customKg);
+      if (!isNaN(kg) && kg > 0) {
+        price = grp.perKg * kg;
+        weightKg = kg;
+      }
     }
   }
 
-  const label = useCustomWeight
-    ? `${selectedGroup} - ${customWeight}kg`
-    : `${selectedGroup}${selectedOption ? " - " + selectedOption : ""}`;
-
+  /* ---------- ADD ---------- */
   const handleAdd = () => {
-    if (showEggChoice && !selectedGroup) return toast.error("Select Egg/Eggless");
-    onAddToCart(product, label, finalPrice, finalWeight);
+    if (parsed.type === "grouped" && !selectedType)
+      return toast.error("Select Egg / Eggless");
+
+    const label =
+      parsed.type === "flat"
+        ? selectedSize
+        : useCustom
+        ? `${selectedType} - Custom ${customKg}kg`
+        : `${selectedType}${selectedSize ? " - " + selectedSize : ""}`;
+
+    onAddToCart(product, label, price, weightKg);
     onClose();
   };
 
-  /* ---------------- UI ---------------- */
+  /* ================= UI ================= */
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto max-w-2xl">
-        <DialogHeader><DialogTitle>{product.name}</DialogTitle></DialogHeader>
+      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{product.name}</DialogTitle>
+        </DialogHeader>
 
         <Tabs defaultValue="customize">
-          <TabsList className="grid grid-cols-2 w-full">
+          <TabsList className="grid grid-cols-2">
             <TabsTrigger value="customize">Customize</TabsTrigger>
             <TabsTrigger value="reviews">Reviews</TabsTrigger>
           </TabsList>
 
-          {/* CUSTOMIZE TAB */}
           <TabsContent value="customize" className="space-y-6 pt-4">
 
-            {/* Egg/Eggless selector */}
-            {showEggChoice && (
-              <div className="space-y-3">
-                <Label>Select Type</Label>
-                <RadioGroup value={selectedGroup} onValueChange={setSelectedGroup}>
-                  {variationsArray.map(v => (
-                    <div key={v._id} className="flex justify-between p-3 border rounded-lg">
-                      <RadioGroupItem value={v.name} />
-                      <Label>{v.name}</Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </div>
+            {/* GROUPED: Egg / Eggless */}
+            {parsed.type === "grouped" && product.egg_type === "both" && (
+              <RadioGroup value={selectedType} onValueChange={setSelectedType}>
+                {parsed.groups.map(g => (
+                  <div key={g.name} className="flex justify-between p-3 border rounded">
+                    <RadioGroupItem value={g.name} />
+                    <Label>{g.name}</Label>
+                  </div>
+                ))}
+              </RadioGroup>
             )}
 
-            {isFlatVariations && (
-              <div className="space-y-3">
-                <Label>Select Size</Label>
-                <RadioGroup value={selectedOption} onValueChange={setSelectedOption}>
-                  {variationsArray.map(v => (
-                    <div key={v._id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <RadioGroupItem value={v.name} />
-                        <Label className="text-left">{v.name}</Label>
-                      </div>
-                      <span className="font-bold text-primary">+₹{v.price}</span>
+            {/* PRESET OPTIONS */}
+            {parsed.type === "grouped" && (
+              <RadioGroup value={selectedSize} onValueChange={setSelectedSize}>
+                {parsed.groups
+                  .find(g => g.name === selectedType)
+                  ?.options.map((o: any, i: number) => (
+                    <div key={i} className="flex justify-between p-3 border rounded">
+                      <RadioGroupItem value={o.weight} />
+                      <Label>{o.weight}</Label>
+                      <span>₹{o.price}</span>
                     </div>
                   ))}
-                </RadioGroup>
-              </div>
+              </RadioGroup>
             )}
 
-
-            {/* Weight / Variation selector */}
-            {groupData?.variations && (
-              <div className="space-y-3">
-                <Label>Select Size</Label>
-                <RadioGroup value={selectedOption} onValueChange={setSelectedOption}>
-                  {groupData.variations.map((v: any) => (
-                    <div key={v._id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <RadioGroupItem value={v.weight} />
-                      <Label>{v.weight}</Label>
-                      <span className="font-bold text-primary">₹{v.price}</span>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </div>
+            {/* FLAT */}
+            {parsed.type === "flat" && (
+              <RadioGroup value={selectedSize} onValueChange={setSelectedSize}>
+                {parsed.items.map(i => (
+                  <div key={i.id} className="flex justify-between p-3 border rounded">
+                    <RadioGroupItem value={i.name} />
+                    <Label>{i.name}</Label>
+                    <span>₹{i.price}</span>
+                  </div>
+                ))}
+              </RadioGroup>
             )}
 
-            {/* Custom weight input */}
-            {product.is_sold_by_weight && (
-              <div className="space-y-3 p-4 border rounded-lg bg-accent/5">
-                <div className="flex gap-2 items-center">
-                  <Checkbox checked={useCustomWeight} onCheckedChange={c => setUseCustomWeight(c as boolean)} />
-                  <Label>Enter Custom Weight (kg)</Label>
+            {/* CUSTOM WEIGHT */}
+            {parsed.type === "grouped" &&
+              parsed.groups.find(g => g.name === selectedType)?.perKg && (
+                <div className="p-4 border rounded space-y-2">
+                  <div className="flex gap-2 items-center">
+                    <Checkbox checked={useCustom} onCheckedChange={c => setUseCustom(c as boolean)} />
+                    <Label>Enter Custom Weight (kg)</Label>
+                  </div>
+
+                  {useCustom && (
+                    <>
+                      <Input
+                        type="number"
+                        min="0.5"
+                        step="0.25"
+                        value={customKg}
+                        onChange={e => setCustomKg(e.target.value)}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        ₹{parsed.groups.find(g => g.name === selectedType)?.perKg}/kg
+                      </p>
+                    </>
+                  )}
                 </div>
+              )}
 
-                {useCustomWeight && (
-                  <>
-                    <Input
-                      type="number"
-                      min="0.5"
-                      step="0.25"
-                      value={customWeight}
-                      onChange={(e) => setCustomWeight(e.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      ₹{product.base_price}/kg (auto calculation)
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* PRICE */}
-            <div className="flex justify-between p-4 bg-primary/10 border rounded-lg">
-              <span>Total Price:</span>
-              <span className="text-2xl font-bold text-primary">₹{finalPrice}</span>
+            <div className="flex justify-between p-4 border rounded bg-primary/10">
+              <span>Total Price</span>
+              <span className="text-2xl font-bold">₹{price}</span>
             </div>
 
-            <Button className="w-full" onClick={handleAdd}>Add to Cart</Button>
+            <Button className="w-full" onClick={handleAdd}>
+              Add to Cart
+            </Button>
           </TabsContent>
 
-          {/* REVIEWS TAB */}
           <TabsContent value="reviews">
             <ReviewForm productId={product.id} productName={product.name} />
             <ReviewsList productId={product.id} />
@@ -764,4 +1032,4 @@ export const ProductCustomizationDialog = ({
       </DialogContent>
     </Dialog>
   );
-};
+}
