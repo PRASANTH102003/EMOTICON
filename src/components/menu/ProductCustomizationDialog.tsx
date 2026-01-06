@@ -951,14 +951,27 @@ export  const ProductCustomizationDialog  = ({
             {/* GROUPED: Egg / Eggless */}
             {parsed.type === "grouped" && product.egg_type === "both" && (
               <RadioGroup value={selectedType} onValueChange={setSelectedType}>
-                {parsed.groups.map(g => (
-                  <div key={g.name} className="flex justify-between p-3 border rounded">
-                    <RadioGroupItem value={g.name} />
-                    <Label>{g.name}</Label>
-                  </div>
-                ))}
-              </RadioGroup>
+              {parsed.groups.map((g) => (
+              <div key={g.name} className="flex items-center justify-between p-3 border rounded-lg">
+              {/* LEFT: radio + name */}
+                <div className="flex items-center gap-3">
+                  <RadioGroupItem value={g.name} id={`type-${g.name}`} />
+                  <Label htmlFor={`type-${g.name}`} className="cursor-pointer">
+                    {g.name}
+                  </Label>
+                </div>
+
+              {/* RIGHT: price */}
+                {g.perKg && (
+                  <span className="font-semibold text-primary">
+                  ₹{g.perKg}/kg
+                  </span>
+                )}
+                </div>
+              ))}
+            </RadioGroup>
             )}
+
 
             {/* PRESET OPTIONS */}
             {parsed.type === "grouped" && (
